@@ -1,0 +1,155 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: IP Ownership API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: ip-sessions
+    description: Anonymous IP ownership session logging
+  - name: emails
+    description: Email capture
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /ip-sessions:
+    post:
+      operationId: createIpSession
+      tags: [ip-sessions]
+      summary: Log a completed IP ownership session
+      description: Stores the full anonymous answer set for the "Who owns my IP?" tool.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IpSessionInput"
+      responses:
+        "201":
+          description: Session logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IpSession"
+        "400":
+          description: Invalid input
+
+  /emails:
+    post:
+      operationId: captureEmail
+      tags: [emails]
+      summary: Capture an email address after completing the tool
+      description: Stores the email and the associated answer path. No account created.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailCaptureInput"
+      responses:
+        "201":
+          description: Email captured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailCapture"
+        "400":
+          description: Invalid input
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    IpSessionInput:
+      type: object
+      description: Answer set from a completed "Who owns my IP?" session
+      required:
+        - userStatus
+        - outcome
+      properties:
+        userStatus:
+          type: string
+          description: "Q0 router answer: undergrad | pgt | pgr | staff_academic | staff_prof | visiting"
+          enum: [undergrad, pgt, pgr, staff_academic, staff_prof, visiting]
+        answerPath:
+          type: ["string", "null"]
+          description: "Serialised answer path through the sub-tree, e.g. 'staff_academic > yes'"
+        outcome:
+          type: string
+          description: "Outcome key, e.g. institutional_claim | joint_ownership | resource_use | likely_yours | check_agreement"
+
+    IpSession:
+      type: object
+      required:
+        - id
+        - userStatus
+        - outcome
+        - createdAt
+      properties:
+        id:
+          type: number
+        userStatus:
+          type: string
+        answerPath:
+          type: ["string", "null"]
+        outcome:
+          type: string
+        createdAt:
+          type: string
+
+    EmailCaptureInput:
+      type: object
+      required:
+        - email
+        - sessionOutcome
+      properties:
+        email:
+          type: string
+        sessionOutcome:
+          type: string
+          description: The outcome that fired in the session (for segmentation)
+        answerPath:
+          type: ["string", "null"]
+          description: "Serialised answer path, e.g. 'invention > no > soon > ukri'"
+
+    EmailCapture:
+      type: object
+      required:
+        - id
+        - email
+        - sessionOutcome
+        - createdAt
+      properties:
+        id:
+          type: number
+        email:
+          type: string
+        sessionOutcome:
+          type: string
+        answerPath:
+          type: ["string", "null"]
+        createdAt:
+          type: string
